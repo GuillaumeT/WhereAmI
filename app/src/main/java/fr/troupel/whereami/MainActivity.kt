@@ -310,146 +310,153 @@ class MainActivity : ComponentActivity() {
 
             }
         }
-        val showMenu = true
         //setContentView(mapView)
         setContent {
-            if (showMenu) {
-                AppNavigator()
-            } else {
-                val konfetti = rememberKonfettiController()
-                LaunchedEffect(Unit) {
-                    viewModel.confetti.collect { konfetti.launch() }
-                }
+            AppNavigator(
+                onNewGame = {
+                    viewModel.newGame()
+                    showCountries()
+                },
+                gameContent = { GameScreen() },
+            )
+        }
+    }
 
-                AndroidView(
-                    factory = { mapView },
-                    modifier = Modifier.fillMaxSize()
+    /** The game itself: the MapLibre view plus the Compose overlay. */
+    @Composable
+    private fun GameScreen() {
+        val konfetti = rememberKonfettiController()
+        LaunchedEffect(Unit) {
+            viewModel.confetti.collect { konfetti.launch() }
+        }
+
+        AndroidView(
+            factory = { mapView },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CountryInput(
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f),
+                    onSubmit = { guessCountry(it) },
+                    onWin = {
+                        Log.d("WAI", "COUNTRY FOUND!")
+                        // TODO do we really need to retrieve the difficulty. Can't we have it directly from previous game ?
+                        val difficulty = viewModel.difficulty
+                        viewModel.newGame(difficulty)
+                    },
+                    onValidGuess = {
+                        it.latLng?.let {
+                            mapView.getMapAsync { map ->
+                                map.animateCamera(CameraUpdateFactory.newLatLng(it))
+                            }
+                        }
+                    }
                 )
-
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        CountryInput(
+                    Button(onClick = {
+                        viewModel._confetti.tryEmit(Unit)
+                    }) {
+                        Text("TADAAA")
+                    }
+                    KonfettiHost(konfetti, modifier = Modifier.fillMaxSize())
+                    if (vm.isGuessFound and false) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.9f),
-                            onSubmit = { guessCountry(it) },
-                            onWin = {
-                                Log.d("WAI", "COUNTRY FOUND!")
-                                // TODO do we really need to retrieve the difficulty. Can't we have it directly from previous game ?
-                                val difficulty = viewModel.difficulty
-                                viewModel.newGame(difficulty)
-                            },
-                            onValidGuess = {
-                                it.latLng?.let {
-                                    mapView.getMapAsync { map ->
-                                        map.animateCamera(CameraUpdateFactory.newLatLng(it))
-                                    }
-                                }
-                            }
-                        )
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Button(onClick = {
-                                viewModel._confetti.tryEmit(Unit)
-                            }) {
-                                Text("TADAAA")
-                            }
-                            KonfettiHost(konfetti, modifier = Modifier.fillMaxSize())
-                            if (vm.isGuessFound and false) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                ) {
-                                    SolutionFoundCongrats(Modifier)
-                                }
-                            }
-
-                            // Build a single nullable "notification" value
-                            val notif: Pair<String, Double>? =
-                                vm.guessNoficationCountryName?.let { name ->
-                                    vm.guessNoficationCountryDistance?.let { dist -> name to dist }
-                                }
-
-                            fun transitionEnter() =
-                                slideInVertically { -it / 2 } + expandVertically(expandFrom = Alignment.Top) + fadeIn()
-
-                            fun transitionExit() = slideOutVertically { it / 2 } + fadeOut()
-                            //fun transitionEnter()  =scaleIn() + fadeIn()
-                            //fun transitionExit() = scaleOut() + fadeOut()
-
-                            this@Column.AnimatedVisibility(
-                                visible = vm.isGuessNotificationShown && notif != null,
-                                enter = transitionEnter(),
-                                exit = transitionExit(),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .wrapContentWidth(Alignment.CenterHorizontally)
-                            ) {
-                                // Animate when either name or distance changes
-                                AnimatedContent(
-                                    targetState = notif,
-                                    transitionSpec = { transitionEnter() togetherWith transitionExit() },
-                                    label = "guess-notification"
-                                ) { state ->
-                                    state?.let { (countryName, distance) ->
-                                        Box() {
-                                            GuessDistanceNotification(
-                                                countryName = countryName,
-                                                distance = distance,
-                                                modifier = Modifier
-                                                    .padding(16.dp)
-                                                    .clickable(
-                                                        interactionSource = null,
-                                                        indication = null
-                                                    ) { vm.hide() }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
+                                .fillMaxSize()
+                        ) {
+                            SolutionFoundCongrats(Modifier)
                         }
                     }
 
-                    /*
-                    AnimatedVisibility(
-                        visible = vm.isGuessNotificationShown,
-                        enter = slideInVertically() + expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                        exit = slideOutVertically() + shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+                    // Build a single nullable "notification" value
+                    val notif: Pair<String, Double>? =
+                        vm.guessNoficationCountryName?.let { name ->
+                            vm.guessNoficationCountryDistance?.let { dist -> name to dist }
+                        }
+
+                    fun transitionEnter() =
+                        slideInVertically { -it / 2 } + expandVertically(expandFrom = Alignment.Top) + fadeIn()
+
+                    fun transitionExit() = slideOutVertically { it / 2 } + fadeOut()
+                    //fun transitionEnter()  =scaleIn() + fadeIn()
+                    //fun transitionExit() = scaleOut() + fadeOut()
+
+                    this@Column.AnimatedVisibility(
+                        visible = vm.isGuessNotificationShown && notif != null,
+                        enter = transitionEnter(),
+                        exit = transitionExit(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .wrapContentWidth(Alignment.CenterHorizontally)
                     ) {
-                        vm.guessNoficationCountryName?.let { countryName ->
-                            vm.guessNoficationCountryDistance?.let { distance ->
-
-                                AnimatedContent(
-                                    targetState = vm.guessNoficationCountryName,
-                                    transitionSpec = {
-                                        (slideInVertically() + expandVertically(expandFrom = Alignment.Top) + fadeIn()) togetherWith
-                                        (slideOutVertically() + shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut())
-                                    }
-                                ) { countryName ->
-                                    countryName?.let {
-                                        GuessDistanceNotification(
-                                            countryName = countryName,
-                                            distance = distance,
-                                            modifier = Modifier
-                                                .padding(16.dp)
-                                                .clickable(
-                                                    interactionSource = null,
-                                                    indication = null
-                                                ) { vm.hide() }
-                                        )
-                                    }
+                        // Animate when either name or distance changes
+                        AnimatedContent(
+                            targetState = notif,
+                            transitionSpec = { transitionEnter() togetherWith transitionExit() },
+                            label = "guess-notification"
+                        ) { state ->
+                            state?.let { (countryName, distance) ->
+                                Box() {
+                                    GuessDistanceNotification(
+                                        countryName = countryName,
+                                        distance = distance,
+                                        modifier = Modifier
+                                            .padding(16.dp)
+                                            .clickable(
+                                                interactionSource = null,
+                                                indication = null
+                                            ) { vm.hide() }
+                                    )
                                 }
                             }
                         }
                     }
 
-                     */
                 }
             }
+
+            /*
+            AnimatedVisibility(
+                visible = vm.isGuessNotificationShown,
+                enter = slideInVertically() + expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                exit = slideOutVertically() + shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+            ) {
+                vm.guessNoficationCountryName?.let { countryName ->
+                    vm.guessNoficationCountryDistance?.let { distance ->
+
+                        AnimatedContent(
+                            targetState = vm.guessNoficationCountryName,
+                            transitionSpec = {
+                                (slideInVertically() + expandVertically(expandFrom = Alignment.Top) + fadeIn()) togetherWith
+                                (slideOutVertically() + shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut())
+                            }
+                        ) { countryName ->
+                            countryName?.let {
+                                GuessDistanceNotification(
+                                    countryName = countryName,
+                                    distance = distance,
+                                    modifier = Modifier
+                                        .padding(16.dp)
+                                        .clickable(
+                                            interactionSource = null,
+                                            indication = null
+                                        ) { vm.hide() }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+             */
         }
     }
 
@@ -486,13 +493,12 @@ class MainActivity : ComponentActivity() {
                     "shownDisputedFeatures: ${shownDisputedFeatures.map { it.getProperty("NAME") }}"
                 )
 
-                if (shownCountriesFeatures.isNotEmpty()) {
-                    shownCountriesSource.setGeoJson(
-                        FeatureCollection.fromFeatures(
-                            shownCountriesFeatures
-                        )
+                // always set, even when empty: a new game must clear the previous one
+                shownCountriesSource.setGeoJson(
+                    FeatureCollection.fromFeatures(
+                        shownCountriesFeatures
                     )
-                }
+                )
                 shownDisputedSource.setGeoJson(
                     FeatureCollection.fromFeatures(
                         shownDisputedFeatures

@@ -9,20 +9,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import fr.troupel.whereami.navigation.Screen
 
 @Composable
-fun MenuScreen(onNavigate: (String) -> Unit) {
+fun MenuScreen(onNewGame: () -> Unit, onOptions: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text("Menu")
-        Button(onClick = { onNavigate("") }) {
+        Button(onClick = onNewGame) {
             Text("Nouvelle Partie")
         }
-        Button(onClick = { onNavigate(Screen.Options.route) }) {
+        Button(onClick = onOptions) {
             Text("Options")
         }
     }
@@ -31,5 +30,5 @@ fun MenuScreen(onNavigate: (String) -> Unit) {
 @Preview
 @Composable
 fun MenuScreenPreview() {
-    MenuScreen { }
+    MenuScreen(onNewGame = {}, onOptions = {})
 }
