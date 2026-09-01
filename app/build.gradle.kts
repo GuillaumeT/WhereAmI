@@ -83,13 +83,15 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 }
 
+// The Natural Earth sources live in the asset pack, not in :app (see assetpack_waipack).
+val countriesSource = rootProject.layout.projectDirectory
+    .file("assetpack_waipack/src/main/assets/ne_10m_admin_0_countries.geojson")
+
 tasks.register<ComputeMinDistancesTask>("computeMinDistances") {
-    countriesGeoJson =
-        layout.projectDirectory.file("src/main/assets/ne_10m_admin_0_countries.geojson")
+    countriesGeoJson = countriesSource
     outputJson = layout.buildDirectory.file("distances/all.json")
 }
 
 tasks.register<CheckCountriesUniqueIDTask>("checkCountriesUniqueID") {
-    countriesGeoJsonFile =
-        layout.projectDirectory.file("src/main/assets/ne_10m_admin_0_countries.geojson")
+    countriesGeoJsonFile = countriesSource
 }
