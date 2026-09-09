@@ -18,3 +18,4 @@ local.properties
 
 app/release/
 assetpack_waipack/build/
+/buildSrc/.kotlin
