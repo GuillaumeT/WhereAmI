@@ -6,6 +6,7 @@ import com.google.android.play.core.assetpacks.AssetPackManagerFactory
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import fr.troupel.whereami.data.model.Country
+import fr.troupel.whereami.data.model.Region
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.maplibre.android.geometry.LatLng
@@ -47,6 +48,7 @@ private fun countriesFromAssets(context: Context): HashSet<Country> {
             it.properties.NAME_FR,
             LatLng(it.properties.LABEL_Y, it.properties.LABEL_X),
             it.properties.POP_RANK,
+            Region.fromUnName(it.properties.REGION_UN),
         )
     }.filter { it.iso != "ATA" }.toHashSet()
 }
@@ -89,4 +91,5 @@ private data class FeatureProperties(
     val LABEL_X: Double,
     val LABEL_Y: Double,
     val POP_RANK: Int,
+    val REGION_UN: String,
 )

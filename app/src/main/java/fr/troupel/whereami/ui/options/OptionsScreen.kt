@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,21 +39,38 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.troupel.whereami.data.Settings
+import fr.troupel.whereami.data.model.Region
+import fr.troupel.whereami.domain.Difficulty
+import fr.troupel.whereami.viewmodel.SettingsViewModel
+
+@Composable
+fun OptionsScreen(viewModel: SettingsViewModel = viewModel(), onBack: () -> Unit) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    OptionsContent(
+        settings = settings,
+        onDifficulty = viewModel::setDifficulty,
+        onShowBorders = viewModel::setShowBorders,
+        onRegion = viewModel::setRegionEnabled,
+        onBack = onBack,
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OptionsScreen(onBack: () -> Unit) {
-    var difficulty by remember { mutableIntStateOf(1) }
-    var showBorders by remember { mutableStateOf(true) }
-    var enableAfrica by remember { mutableStateOf(true) }
-    var enableAmerica by remember { mutableStateOf(true) }
-    var enableAsia by remember { mutableStateOf(true) }
-    var enableEuropa by remember { mutableStateOf(true) }
-    var enableOceania by remember { mutableStateOf(true) }
-
+private fun OptionsContent(
+    settings: Settings,
+    onDifficulty: (Difficulty) -> Unit,
+    onShowBorders: (Boolean) -> Unit,
+    onRegion: (Region, Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp) // space between each child
     ) {
@@ -75,13 +93,17 @@ fun OptionsScreen(onBack: () -> Unit) {
         )
         SettingsGroup(title = "Difficulté") {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val options = listOf("facile", "moyen", "difficile")
-                options.forEachIndexed { i, label ->
+                val options = listOf(
+                    Difficulty.EASY to "facile",
+                    Difficulty.NORMAL to "moyen",
+                    Difficulty.DIFFICULT to "difficile",
+                )
+                options.forEachIndexed { i, (difficulty, label) ->
                     SegmentedButton(shape = SegmentedButtonDefaults.itemShape(
                         index = i,
                         count = options.size
                     ),
-                        selected = difficulty == i, onClick = { difficulty = i }) { Text(label) }
+                        selected = settings.difficulty == difficulty, onClick = { onDifficulty(difficulty) }) { Text(label) }
                 }
             }
         }
@@ -89,34 +111,25 @@ fun OptionsScreen(onBack: () -> Unit) {
             SettingsToggle(
                 title = "Frontières",
                 subtitle = "Afficher les frontières",
-                checked = showBorders,
-            ) { showBorders = it }
+                checked = settings.showBorders,
+                onCheckedChange = onShowBorders,
+            )
         }
         SettingsGroup(title = "Zones géographiques") {
-            SettingsToggle(
-                title = "Afrique",
-                checked = enableAfrica,
-            ) { enableAfrica = it }
-            SettingsGroupSeparator()
-            SettingsToggle(
-                title = "Amérique",
-                checked = enableAmerica
-            ) { enableAmerica = it }
-            SettingsGroupSeparator()
-            SettingsToggle(
-                title = "Asie",
-                checked = enableAsia
-            ) { enableAsia = it }
-            SettingsGroupSeparator()
-            SettingsToggle(
-                title = "Europe",
-                checked = enableEuropa
-            ) { enableEuropa = it }
-            SettingsGroupSeparator()
-            SettingsToggle(
-                title = "Océanie",
-                checked = enableOceania
-            ) { enableOceania = it }
+            val regions = listOf(
+                Region.AFRICA to "Afrique",
+                Region.AMERICAS to "Amérique",
+                Region.ASIA to "Asie",
+                Region.EUROPE to "Europe",
+                Region.OCEANIA to "Océanie",
+            )
+            regions.forEachIndexed { i, (region, label) ->
+                if (i > 0) SettingsGroupSeparator()
+                SettingsToggle(
+                    title = label,
+                    checked = region in settings.regions,
+                ) { onRegion(region, it) }
+            }
         }
     }
 }
@@ -252,6 +265,12 @@ fun SettingsGroupPreview() {
 @Preview(showBackground = true)
 @Composable
 fun OptionsScreenPreview() {
-    OptionsScreen { }
+    OptionsContent(
+        settings = Settings(),
+        onDifficulty = {},
+        onShowBorders = {},
+        onRegion = { _, _ -> },
+        onBack = {},
+    )
 }
 

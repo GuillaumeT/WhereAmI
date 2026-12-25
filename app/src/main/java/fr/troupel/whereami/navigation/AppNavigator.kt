@@ -32,7 +32,7 @@ fun AppNavigator(
             gameContent()
         }
         composable(Screen.Options.route) {
-            OptionsScreen { navController.popBackStack() }
+            OptionsScreen(onBack = { navController.popBackStack() })
         }
     }
 }
