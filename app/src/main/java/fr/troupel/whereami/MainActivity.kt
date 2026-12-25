@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.troupel.whereami.data.COUNTRIES
 import fr.troupel.whereami.data.ID_CODE
 import fr.troupel.whereami.navigation.AppNavigator
@@ -55,6 +56,7 @@ import fr.troupel.whereami.ui.guesscountry.components.rememberKonfettiController
 import fr.troupel.whereami.ui.theme.DisputedArea
 import fr.troupel.whereami.ui.theme.Ocean
 import fr.troupel.whereami.ui.theme.RiverAndLake
+import fr.troupel.whereami.viewmodel.SettingsViewModel
 import org.maplibre.android.MapLibre
 import org.maplibre.android.WellKnownTileServer
 import org.maplibre.android.camera.CameraPosition
@@ -96,12 +98,14 @@ private const val disputedSourceId = "disputed-source"
 private const val disputedLayerId = "disputed-layer"
 private const val countriesSourceId = "countries-source"
 private const val countriesLayerId = "countries-layer"
+private const val outlineCountriesLayerId = "countriesoutline"
 private const val shownCountriesSourceId = "shown-countries-source"
 private const val shownDisputedSourceId = "shown-disputed-source"
 private const val concernsProperty = "concerns"
 
 class MainActivity : ComponentActivity() {
     private val viewModel: GuessViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
     private lateinit var mapView: MapView
     private lateinit var countriesFeatures: FeatureCollection
     private lateinit var disputedFeatures: FeatureCollection
@@ -218,7 +222,7 @@ class MainActivity : ComponentActivity() {
             )
 
         val outlineCountriesLayer =
-            FillLayer("countriesoutline", countriesSourceId).withProperties(
+            FillLayer(outlineCountriesLayerId, countriesSourceId).withProperties(
                 PropertyFactory.fillColor(TRANSPARENT),
                 PropertyFactory.fillOpacity(.6f),
                 PropertyFactory.fillOutlineColor("black"),
@@ -321,6 +325,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun showBorders(show: Boolean) {
+        mapView.getMapAsync { map ->
+            map.getStyle { style ->
+                style.getLayer(outlineCountriesLayerId)?.setProperties(
+                    PropertyFactory.visibility(if (show) Property.VISIBLE else Property.NONE)
+                )
+            }
+        }
+    }
+
     /** The game itself: the MapLibre view plus the Compose overlay. */
     @Composable
     private fun GameScreen() {
@@ -328,6 +342,8 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             viewModel.confetti.collect { konfetti.launch() }
         }
+        val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+        LaunchedEffect(settings.showBorders) { showBorders(settings.showBorders) }
 
         AndroidView(
             factory = { mapView },
@@ -347,9 +363,7 @@ class MainActivity : ComponentActivity() {
                     onSubmit = { guessCountry(it) },
                     onWin = {
                         Log.d("WAI", "COUNTRY FOUND!")
-                        // TODO do we really need to retrieve the difficulty. Can't we have it directly from previous game ?
-                        val difficulty = viewModel.difficulty
-                        viewModel.newGame(difficulty)
+                        viewModel.newGame()
                     },
                     onValidGuess = {
                         it.latLng?.let {

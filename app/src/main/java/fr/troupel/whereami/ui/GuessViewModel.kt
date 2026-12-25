@@ -1,14 +1,16 @@
 package fr.troupel.whereami.ui
 
+import android.app.Application
 import android.util.Log
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
+import fr.troupel.whereami.WhereAmI
 import fr.troupel.whereami.data.COUNTRIES
 import fr.troupel.whereami.data.ID_CODE
 import fr.troupel.whereami.data.model.Country
-import fr.troupel.whereami.domain.Difficulty
 import fr.troupel.whereami.domain.GuessTheCountry
+import fr.troupel.whereami.domain.findCountryByName
 import fr.troupel.whereami.util.jaroWinkler
 import fr.troupel.whereami.util.stripAccents
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -18,8 +20,9 @@ import org.maplibre.geojson.FeatureCollection
 /**
  * ViewModel holding the current [GuessTheCountry] game state.
  */
-class GuessViewModel : ViewModel() {
-    private var game: GuessTheCountry = GuessTheCountry()
+class GuessViewModel(application: Application) : AndroidViewModel(application) {
+    private val settings = (application as WhereAmI).settingsRepository.settings
+    private var game: GuessTheCountry = createGame()
 
     val _confetti = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1)
     val confetti = _confetti.asSharedFlow()
@@ -29,17 +32,15 @@ class GuessViewModel : ViewModel() {
     /** Exposes the list of guessed countries. */
     val guesses: LiveData<List<Country>> = _guesses
 
-    /** Current game difficulty. */
-    val difficulty: Difficulty
-        get() = game.difficulty
-
     /** Current solution. */
     val solution: Country
         get() = game.solution
 
-    /** Start a new game keeping the provided [difficulty]. */
-    fun newGame(difficulty: Difficulty = game.difficulty) {
-        game = GuessTheCountry(difficulty)
+    private fun createGame() = settings.value.let { GuessTheCountry(it.difficulty, it.regions) }
+
+    /** Start a new game with the current settings. */
+    fun newGame() {
+        game = createGame()
         _guesses.value = game.guesses
         Log.d("WAI", "Game: ${game.solution}")
     }
@@ -49,11 +50,7 @@ class GuessViewModel : ViewModel() {
      * Returns a [CountryGuessResult] describing the result.
      */
     fun guessCountry(name: String): CountryGuessResult {
-        val country = COUNTRIES.values.find {
-            it.name.trim().stripAccents().lowercase() == name.trim().stripAccents()
-                .lowercase()
-                .trim()
-        }
+        val country = findCountryByName(COUNTRIES.values, name, game.solution)
 
         val isFound = if (country != null) game.guess(country) else false
         if (isFound) launchKonfetties()

@@ -7,6 +7,7 @@ class Country(
     val name: String,
     val latLng: LatLng? = null,
     val popRank: Int? = null,
+    val region: Region? = null,
     val distanceTo: HashMap<Country, Double> = HashMap()
 ) {
 
