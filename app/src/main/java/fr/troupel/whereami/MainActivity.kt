@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -361,11 +360,6 @@ class MainActivity : ComponentActivity() {
                     }
                 )
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Button(onClick = {
-                        viewModel._confetti.tryEmit(Unit)
-                    }) {
-                        Text("TADAAA")
-                    }
                     KonfettiHost(konfetti, modifier = Modifier.fillMaxSize())
                     if (vm.isGuessFound and false) {
                         Box(

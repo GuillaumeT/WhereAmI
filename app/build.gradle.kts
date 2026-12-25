@@ -10,14 +10,14 @@ plugins {
 
 android {
     namespace = "fr.troupel.whereami"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "fr.troupel.whereami"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 2
-        versionName = "0.0.1-alpha.2"
+        targetSdk = 36
+        versionCode = 3
+        versionName = "0.0.1-alpha.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
